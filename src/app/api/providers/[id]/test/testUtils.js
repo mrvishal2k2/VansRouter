@@ -524,9 +524,10 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         );
       case "commandcode": {
         const res = await fetchWithConnectionProxy(
-          "https://api.commandcode.ai/alpha/whoami?limits=1",
+          "https://api.commandcode.ai/v1/whoami?limits=1",
           {
             headers: {
+              ...(PROVIDERS.commandcode?.headers || {}),
               Authorization: `Bearer ${connection.apiKey}`,
               Accept: "application/json",
             },

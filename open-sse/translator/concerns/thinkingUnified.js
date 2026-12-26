@@ -133,7 +133,7 @@ const isOpenAICompatibleNode = (provider) => String(provider || "").startsWith("
 
 // Resolve thinking format: provider override > capability > derive(targetFormat).
 function resolveFormat(targetFormat, model, provider) {
-  // CommandCode's /alpha/generate envelope carries effort in params; a family
+  // CommandCode's /v1/generate envelope carries effort in params; a family
   // pattern (deepseek -> top-level reasoning_effort) must not win here.
   if (targetFormat === "commandcode") return "commandcode";
   // A multi-endpoint provider can declare, per transports[] entry, the thinking shape that
@@ -456,7 +456,7 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "",
       // Kiro thinking handled via system-tag injection in openai-to-kiro.js; no body field here.
       break;
     case "commandcode": {
-      // The CLI sends reasoning_effort inside params of the /alpha/generate envelope.
+      // The CLI sends reasoning_effort inside params of the /v1/generate envelope.
       if (!body.params || typeof body.params !== "object") body.params = {};
       if (none && canDisable) {
         delete body.params.reasoning_effort;
