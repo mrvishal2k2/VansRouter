@@ -357,7 +357,7 @@ export class OpenCodeExecutor extends BaseExecutor {
     const status = response?.status || 0;
     const text = String(bodyText || "");
     if (this.provider === "opencode") {
-      const egress = classifyOpencodeEgressError(status, text);
+      const egress = classifyOpencodeEgressError(status, text, response?.headers);
       if (egress) {
         return {
           status,

@@ -13,17 +13,31 @@ export const OPENCODE_FREE_LIMIT_BODY = /FreeUsageLimitError|free usage limit/i;
 // them, and benching a healthy pool would burn the next request too.
 const NON_EGRESS_BODY = /model .* is not supported|endpoint is unavailable|model is unavailable|not supported for this model/i;
 
+// OpenCode's FreeUsageLimitError 429 carries a per-IP `retry-after` (4200s-ish
+// on 2026-12-26), shorter than the 24h fallback bench; honor it when present.
+function retryAfterMs(headers) {
+  const raw = headers?.get?.("retry-after");
+  if (!raw) return null;
+  const seconds = Number(raw);
+  const ms = Number.isFinite(seconds)
+    ? seconds * 1000
+    : Date.parse(raw) - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  return Math.min(ms, OPENCODE_IP_LIMIT_POOL_TTL_MS);
+}
+
 /**
  * Classify an HTTP refusal as egress-scoped. Returns null when the status is
  * not an OpenCode egress failure, so callers can keep their own special cases.
  */
-export function classifyOpencodeEgressError(status, text) {
+export function classifyOpencodeEgressError(status, text, headers = null) {
   const body = String(text || "");
   if (NON_EGRESS_BODY.test(body)) return null;
   if ((status === 429 || status === 403) && OPENCODE_IP_LIMIT_BODY.test(body)) {
     const hardBan = OPENCODE_HARD_IP_LIMIT_BODY.test(body) || OPENCODE_FREE_LIMIT_BODY.test(body);
+    const fallbackMs = hardBan ? OPENCODE_IP_LIMIT_POOL_TTL_MS : OPENCODE_TRANSIENT_POOL_TTL_MS;
     return {
-      resetsAtMs: Date.now() + (hardBan ? OPENCODE_IP_LIMIT_POOL_TTL_MS : OPENCODE_TRANSIENT_POOL_TTL_MS),
+      resetsAtMs: Date.now() + (retryAfterMs(headers) ?? fallbackMs),
       poolScoped: { reason: hardBan ? "ip-limit" : "rate-limit", deferRotation: true },
     };
   }

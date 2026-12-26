@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 const executor = new OpenCodeExecutor();
-const parse = (status, text) => executor.parseError({ status }, text);
+const parse = (status, text, headers) => executor.parseError({ status, headers }, text);
 
 describe("OpenCode free-tier egress refusal", () => {
   it("marks an abusive-traffic 403 as pool-scoped and benches it for a day", () => {
@@ -71,6 +71,30 @@ describe("OpenCode free-tier egress refusal", () => {
 
     expect(result?.poolScoped).toMatchObject({ reason: "ip-limit", deferRotation: true });
     expect(result.resetsAtMs).toBeGreaterThan(Date.now() + 23 * 60 * 60 * 1000);
+  });
+
+  it("honors the upstream retry-after on a free-usage-limit 429 (live 2026-12-26: ~4200s)", () => {
+    const body = JSON.stringify({
+      type: "error",
+      error: { type: "FreeUsageLimitError", message: "Free usage limit reached." },
+    });
+    const headers = new Headers({ "retry-after": "4200" });
+    const before = Date.now();
+    const result = parse(429, body, headers);
+
+    expect(result?.poolScoped).toMatchObject({ reason: "ip-limit", deferRotation: true });
+    expect(result.resetsAtMs).toBeGreaterThanOrEqual(before + 4200 * 1000);
+    expect(result.resetsAtMs).toBeLessThan(Date.now() + 4200 * 1000 + 1000);
+  });
+
+  it("clamps an oversized retry-after to the 24h pool TTL", () => {
+    const body = JSON.stringify({
+      type: "error",
+      error: { type: "FreeUsageLimitError", message: "Free usage limit reached." },
+    });
+    const result = parse(429, body, new Headers({ "retry-after": "999999999" }));
+
+    expect(result.resetsAtMs).toBeLessThanOrEqual(Date.now() + OPENCODE_IP_LIMIT_POOL_TTL_MS + 1000);
   });
 
   it("treats a plain rate limit as transient, not a 24h IP ban", () => {
