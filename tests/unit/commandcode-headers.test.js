@@ -1,7 +1,8 @@
 /**
  * Unit tests for open-sse/shared/commandCodeHeaders.js and its consumers.
  *
- * Target header set = command-code@1.100.1 buildCommandAuthHeaders():
+ * Target header set = command-code@1.100.1 buildCommandAuthHeaders()
+ * (inspected and live-verified 2026-12-26):
  * User-Agent "cli", x-command-code-version, x-cli-environment "production",
  * x-cli-surface "cli", x-taste-learning, x-project-slug = slugify(cwd), x-session-id.
  */

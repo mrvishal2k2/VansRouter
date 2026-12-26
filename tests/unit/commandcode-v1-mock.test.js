@@ -1,5 +1,6 @@
 // Mocked end-to-end CommandCode request through VansRouter's translator + executor.
-// Simulates upstream /v1/generate with CLI 1.100.1 headers and NDJSON responses.
+// Simulates upstream /v1/generate with CLI 1.100.1 headers and NDJSON responses
+// (request shape and live endpoint verified 2026-12-26).
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const fetchMock = vi.fn();

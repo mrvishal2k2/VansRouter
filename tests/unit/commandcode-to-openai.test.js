@@ -1,7 +1,8 @@
 /**
  * Unit tests for open-sse/translator/response/commandcode-to-openai.js
  *
- * Verified live against upstream stream (curl, 2026-05-07):
+ * Verified live against upstream stream (curl, 2026-05-07) and re-verified against
+ * `/v1/generate` with CLI 1.100.1 headers (2026-12-26):
  *  - tool-input-start: { id, toolName }   (id, NOT toolCallId)
  *  - tool-input-delta: { id, delta }      (id, NOT toolCallId; delta, NOT inputTextDelta)
  *  - tool-input-end:   { id }

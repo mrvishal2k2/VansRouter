@@ -1,7 +1,8 @@
 /**
  * OpenAI → CommandCode request translator
  *
- * Upstream `/v1/generate` schema (carried over from `/alpha/generate`; verified live 2026-05-07):
+ * Upstream `/v1/generate` schema (verified live 2026-12-26 with CLI 1.100.1 headers;
+ * originally documented against `/alpha/generate` on 2026-05-07):
  *  - params.system: STRING at top level (Anthropic-style; system messages NOT allowed in messages[])
  *  - params.messages[*].role ∈ {"user","assistant","tool"}
  *  - params.messages[*].content: Array of content blocks (NEVER a string)

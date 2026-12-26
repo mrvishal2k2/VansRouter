@@ -1,7 +1,7 @@
 /**
  * Command Code request identity — mirrors buildCommandAuthHeaders() of the
- * official CLI (command-code@1.100.1). Static headers live in the provider
- * registry; this module adds the per-process / per-session ones:
+ * official CLI (command-code@1.100.1, verified live 2026-12-26). Static headers
+ * live in the provider registry; this module adds the per-process / per-session ones:
  *
  *  - x-project-slug: the CLI sends slugify(process.cwd()) (@sindresorhus/slugify).
  *    VansRouter has no client workspace, so it reports its own working dir — the
