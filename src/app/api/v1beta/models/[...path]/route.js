@@ -133,6 +133,9 @@ function extractGeminiClientApiKey(request) {
   const authHeader = request.headers.get("Authorization");
   if (authHeader?.startsWith("Bearer ")) return authHeader.slice(7);
 
+  const apiKeyHeader = request.headers.get("x-api-key");
+  if (apiKeyHeader) return apiKeyHeader;
+
   const googleApiKey = request.headers.get("x-goog-api-key");
   if (googleApiKey) return googleApiKey;
 
@@ -185,29 +188,36 @@ function buildGeminiNativeUrl(requestUrl, model, action) {
 
 async function validateGeminiNativeClientKey(request, modelId) {
   const settings = await getSettings();
-  if (!settings.requireApiKey) return null;
-
+  const corsHeaders = { "Access-Control-Allow-Origin": "*" };
   const apiKey = extractGeminiClientApiKey(request);
   if (!apiKey) {
-    return Response.json({ error: { message: "Missing API key" } }, { status: 401 });
+    if (!settings.requireApiKey) return null;
+    return Response.json({ error: { message: "Missing API key" } }, { status: 401, headers: corsHeaders });
   }
 
   const apiKeyInfo = await isValidApiKey(apiKey);
   if (!apiKeyInfo) {
-    return Response.json({ error: { message: "Invalid API key" } }, { status: 401 });
+    if (!settings.requireApiKey) return null;
+    return Response.json({ error: { message: "Invalid API key" } }, { status: 401, headers: corsHeaders });
   }
 
   const limitDenied = await checkKeyLimits(apiKeyInfo);
-  if (limitDenied) return limitDenied;
+  if (limitDenied) {
+    return new Response(limitDenied.body, {
+      status: limitDenied.status,
+      statusText: limitDenied.statusText,
+      headers: corsHeadersFrom(limitDenied),
+    });
+  }
 
   if (!isKindAllowed(apiKeyInfo, "tts")) {
-    return Response.json({ error: { message: "tts requests are not allowed for this API key" } }, { status: 403 });
+    return Response.json({ error: { message: "tts requests are not allowed for this API key" } }, { status: 403, headers: corsHeaders });
   }
   if (!(await isProviderAllowed(apiKeyInfo, "gemini"))) {
-    return Response.json({ error: { message: "Provider gemini is not allowed for this API key" } }, { status: 403 });
+    return Response.json({ error: { message: "Provider gemini is not allowed for this API key" } }, { status: 403, headers: corsHeaders });
   }
   if (modelId && !(await isModelAllowed(`gemini/${modelId}`, apiKeyInfo))) {
-    return Response.json({ error: { message: `Model gemini/${modelId} is not allowed for this API key` } }, { status: 403 });
+    return Response.json({ error: { message: `Model gemini/${modelId} is not allowed for this API key` } }, { status: 403, headers: corsHeaders });
   }
 
   return null;
