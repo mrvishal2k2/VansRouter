@@ -47,12 +47,31 @@ export function parseCommandCodeError(event) {
   return { statusCode, message, type };
 }
 
+// Same verdict as the official CLI: a stream without a `finish` event is a
+// truncated response (retryable 502), never a successful empty one.
+const TRUNCATED_STREAM_MESSAGE = "Stream ended unexpectedly before completion (no finish event)";
+
+const truncatedStreamEvent = (message = TRUNCATED_STREAM_MESSAGE) => ({
+  type: "error",
+  error: { message, statusCode: 502 },
+});
+
+const OUTPUT_EVENT_TYPES = new Set([
+  "text-delta",
+  "reasoning-delta",
+  "tool-input-start",
+  "tool-call",
+  "finish",
+  "finish-step",
+]);
+
 export async function inspectAndWrapCommandCodeResponse(originalResponse, model) {
   const reader = originalResponse.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   const rawChunks = [];
   let detectedError = null;
+  let sawOutput = false;
 
   try {
     while (true) {
@@ -64,8 +83,12 @@ export async function inspectAndWrapCommandCodeResponse(originalResponse, model)
             const jsonStr = trimmed.startsWith("data:") ? trimmed.slice(5).trim() : trimmed;
             const parsed = JSON.parse(jsonStr);
             if (parsed?.type === "error") detectedError = parsed;
+            else if (OUTPUT_EVENT_TYPES.has(parsed?.type)) sawOutput = true;
           } catch { /* ignore */ }
         }
+        // Closed before producing anything: nothing reached the client yet, so
+        // report a real error that retry / account fallback can act on.
+        if (!detectedError && !sawOutput) detectedError = truncatedStreamEvent();
         break;
       }
 
@@ -84,15 +107,23 @@ export async function inspectAndWrapCommandCodeResponse(originalResponse, model)
         let event;
         try { event = JSON.parse(jsonStr); } catch { continue; }
         if (event?.type === "error") { detectedError = event; stopLoop = true; break; }
-        if (["text-delta", "reasoning-delta", "tool-input-start", "tool-call", "finish", "finish-step"].includes(event?.type)) {
-          stopLoop = true; break;
+        if (event?.type === "abort") {
+          detectedError = truncatedStreamEvent("upstream aborted the stream");
+          stopLoop = true;
+          break;
+        }
+        if (OUTPUT_EVENT_TYPES.has(event?.type)) {
+          sawOutput = true;
+          stopLoop = true;
+          break;
         }
       }
       if (stopLoop) break;
     }
-  } catch {
-    try { reader.releaseLock(); } catch { /* ignore */ }
-    return originalResponse;
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    // The body is already consumed and errored, so it cannot be handed on as a 200.
+    detectedError = truncatedStreamEvent(`Stream connection failed: ${err?.message || err}`);
   }
 
   if (detectedError) {
@@ -146,6 +177,9 @@ function wrapNdjsonAsOpenAISse(streamBody, model, originalResponse = null) {
     flush(controller) {
       const trimmed = buffer.trim();
       if (trimmed) emitChunks(commandCodeToOpenAIResponse(trimmed, state), controller);
+      // Part of the answer is already out: error the stream so the client gets an
+      // error frame instead of a silently cut reply.
+      if (!state.finishSeen) throw new Error(`[CommandCode error: ${TRUNCATED_STREAM_MESSAGE}]`);
       controller.enqueue(encoder.encode(SSE_DONE));
     },
   });

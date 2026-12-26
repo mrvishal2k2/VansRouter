@@ -745,6 +745,13 @@ export function createSSEStream(options = {}) {
           }
         }
 
+        // Chat Completions clients wait for the sentinel. The upstream's own [DONE]
+        // is swallowed by the translate loop, so streamDoneSent says nothing here.
+        if (sourceFormat === FORMATS.OPENAI) {
+          reqLogger?.appendConvertedChunk?.(SSE_DONE);
+          controller.enqueue(sharedEncoder.encode(SSE_DONE));
+        }
+
         // Synthesize response.failed if a Responses passthrough stream never reached a terminal event
         const keepsOpenAIResponsesFormat = targetFormat === FORMATS.OPENAI_RESPONSES && sourceFormat === FORMATS.OPENAI_RESPONSES;
         if (keepsOpenAIResponsesFormat && !openAIResponsesTerminalSeen) {

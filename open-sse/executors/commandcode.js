@@ -3,6 +3,13 @@ import { PROVIDERS } from "../config/providers.js";
 import { buildCommandCodeHeaders } from "../shared/commandCodeHeaders.js";
 import { inspectAndWrapCommandCodeResponse, parseCommandCodeError } from "./commandcodeResponse.js";
 
+export const NEUTRAL_SYSTEM_PROMPT = ".";
+
+function isBlankSystem(system) {
+  if (Array.isArray(system)) return !system.some((block) => !isBlankSystem(block?.text ?? block));
+  return typeof system !== "string" || !system.trim();
+}
+
 /**
  * CommandCodeExecutor — talks to https://api.commandcode.ai/v1/generate
  *
@@ -19,6 +26,7 @@ export class CommandCodeExecutor extends BaseExecutor {
     if (!body || typeof body !== "object") return body || {};
     if (body.params) {
       body.params.stream = true;
+      if (isBlankSystem(body.params.system)) body.params.system = NEUTRAL_SYSTEM_PROMPT;
     } else {
       body.stream = true;
     }
