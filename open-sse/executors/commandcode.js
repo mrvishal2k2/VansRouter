@@ -27,6 +27,9 @@ export class CommandCodeExecutor extends BaseExecutor {
     if (body.params) {
       body.params.stream = true;
       if (isBlankSystem(body.params.system)) body.params.system = NEUTRAL_SYSTEM_PROMPT;
+      if (typeof body.params.max_tokens === "number" && body.params.max_tokens > 200000) {
+        body.params.max_tokens = 200000;
+      }
     } else {
       body.stream = true;
     }

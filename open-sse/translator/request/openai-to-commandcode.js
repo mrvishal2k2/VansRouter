@@ -203,11 +203,15 @@ function convertTools(tools) {
 
 export function openaiToCommandCodeRequest(model, body, stream, credentials = null) {
   const { messages, system } = convertMessages(body.messages);
+  const rawMaxTokens = body.max_tokens ?? body.max_output_tokens ?? DEFAULT_MAX_TOKENS;
+  const max_tokens = typeof rawMaxTokens === "number" && rawMaxTokens > 0
+    ? Math.min(rawMaxTokens, 200000)
+    : DEFAULT_MAX_TOKENS;
   const params = {
     model,
     messages,
     stream: stream !== false,
-    max_tokens: body.max_tokens ?? body.max_output_tokens ?? DEFAULT_MAX_TOKENS,
+    max_tokens,
     temperature: body.temperature ?? 0.3,
   };
 

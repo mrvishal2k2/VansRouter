@@ -1,4 +1,4 @@
-// Follow-up hardening ported from decolua/9router PR #6121 (CommandCode).
+// Follow-up hardening ported from decolua/9router PR #6121 and PR #4691 (CommandCode).
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/usageDb.js", () => ({
@@ -36,6 +36,29 @@ describe("CommandCode neutral system prompt", () => {
     const out = executor.transformRequest(MODEL, { params }, true);
     expect(out.params.system).toBe(expected);
     expect(out.params.stream).toBe(true);
+  });
+});
+
+describe("CommandCode max_tokens clamp", () => {
+  it.each([
+    [{ max_tokens: 1000000 }, 200000],
+    [{ max_output_tokens: 384000 }, 200000],
+    [{ max_tokens: 200001 }, 200000],
+    [{ max_tokens: 8192 }, 8192],
+    [{}, 64000],
+  ])("translator clamps %j to %i", (body, expected) => {
+    const out = openaiToCommandCodeRequest(MODEL, {
+      messages: [{ role: "user", content: "hi" }],
+      ...body,
+    }, true);
+    expect(out.params.max_tokens).toBe(expected);
+  });
+
+  it("executor transformRequest clamps oversized params.max_tokens", () => {
+    const out = new CommandCodeExecutor().transformRequest(MODEL, {
+      params: { messages: [], max_tokens: 400000 },
+    }, true);
+    expect(out.params.max_tokens).toBe(200000);
   });
 });
 
