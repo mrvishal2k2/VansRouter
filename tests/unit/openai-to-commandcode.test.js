@@ -1,7 +1,7 @@
 /**
  * Unit tests for open-sse/translator/request/openai-to-commandcode.js
  *
- * Verified live against upstream `/alpha/generate` (curl, 2026-05-07):
+ * Verified live against upstream `/alpha/generate` (curl, 2026-05-07) — schema carried over to `/v1/generate`:
  *  - params.system: STRING at top level (Anthropic-style; "system" role NOT in messages[])
  *  - params.messages[*].role ∈ {"user","assistant","tool"}
  *  - params.messages[*].content: Array<content_block> (NEVER string)

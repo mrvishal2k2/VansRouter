@@ -149,9 +149,14 @@ function wrapNdjsonAsOpenAISse(streamBody, model, originalResponse = null) {
       controller.enqueue(encoder.encode(SSE_DONE));
     },
   });
+  const headers = new Headers(originalResponse?.headers || undefined);
+  headers.set("Content-Type", "text/event-stream");
+  headers.set("Cache-Control", "no-cache");
+  headers.set("Connection", "keep-alive");
+  headers.delete("Content-Length");
   return new Response(streamBody.pipeThrough(transform), {
     status: originalResponse?.status || 200,
     statusText: originalResponse?.statusText || "OK",
-    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive", ...(originalResponse?.headers ? Object.fromEntries(originalResponse.headers.entries()) : {}), "content-type": "text/event-stream" },
+    headers,
   });
 }

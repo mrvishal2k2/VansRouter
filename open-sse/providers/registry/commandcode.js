@@ -19,13 +19,17 @@ export default {
   },
   category: "apikey",
   transport: {
-    baseUrl: "https://api.commandcode.ai/alpha/generate",
+    baseUrl: "https://api.commandcode.ai/v1/generate",
     format: "commandcode",
     forceStream: true,
+    // Static identity headers of command-code@1.100.1 buildCommandAuthHeaders().
+    // x-project-slug and x-session-id are dynamic — see shared/commandCodeHeaders.js.
     headers: {
-      "x-command-code-version": "0.25.7",
-      "x-cli-environment": "cli",
+      "User-Agent": "cli",
+      "x-command-code-version": "1.100.1",
+      "x-cli-environment": "production",
       "x-cli-surface": "cli",
+      "x-taste-learning": "false",
     },
   },
   models: [

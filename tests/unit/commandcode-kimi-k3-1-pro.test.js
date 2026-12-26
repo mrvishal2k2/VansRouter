@@ -8,7 +8,7 @@ import { FORMATS } from "../../open-sse/translator/formats.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import "../translator/registerAll.js";
 
-// Command Code serves Kimi K3.1 Pro on /alpha/generate. registry id must match
+// Command Code serves Kimi K3.1 Pro on /v1/generate. registry id must match
 // the upstream wire id verbatim (capitalized, per GET api.commandcode.ai/provider/v1/models).
 const KIMI_K31_PRO = "moonshotai/Kimi-K3.1-Pro";
 
