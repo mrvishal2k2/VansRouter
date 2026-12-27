@@ -1,7 +1,8 @@
 /**
  * OpenAI → CommandCode request translator
  *
- * Upstream `/alpha/generate` schema (verified live with curl 2026-05-07):
+ * Upstream `/v1/generate` schema (verified live 2026-12-26 with CLI 1.100.1 headers;
+ * originally documented against `/alpha/generate` on 2026-05-07):
  *  - params.system: STRING at top level (Anthropic-style; system messages NOT allowed in messages[])
  *  - params.messages[*].role ∈ {"user","assistant","tool"}
  *  - params.messages[*].content: Array of content blocks (NEVER a string)
@@ -12,19 +13,10 @@
  */
 import { register } from "../index.js";
 import { FORMATS } from "../formats.js";
-import { createHash, randomUUID } from "crypto";
+import { COMMAND_CODE_WORKING_DIR, toCommandCodeSessionUuid } from "../../shared/commandCodeHeaders.js";
 import { DEFAULT_MAX_TOKENS } from "../../config/runtimeConfig.js";
 import { ROLE, OPENAI_BLOCK, CLAUDE_BLOCK, DEFAULT_IMAGE_MIME } from "../schema/index.js";
 import { parseDataUri, encodeDataUri } from "../concerns/image.js";
-
-// Deterministic UUID-shaped id for a stable session, so threadId and the
-// x-session-id header can share one value across a conversation (upstream CLI).
-function toCommandCodeSessionUuid(sessionId) {
-  if (!sessionId) return randomUUID();
-  const h = createHash("sha256").update(String(sessionId)).digest("hex");
-  const variant = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
 
 function flattenText(content) {
   if (content == null) return "";
@@ -241,7 +233,7 @@ export function openaiToCommandCodeRequest(model, body, stream, credentials = nu
     skills: null,
     permissionMode: "standard",
     config: {
-      workingDir: process.cwd(),
+      workingDir: COMMAND_CODE_WORKING_DIR,
       date: today,
       environment: process.platform,
       structure: [],

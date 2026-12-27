@@ -1784,7 +1784,7 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
   // Canonical exact lookup strips vendor prefix: "anthropic/claude-opus-4.7" -> "claude-opus-4.7".
   const baseModel = model.includes("/") ? model.split("/").pop() : model;
 
-  // CommandCode serves every model over one /alpha/generate wire, so the family
+  // CommandCode serves every model over one /v1/generate wire, so the family
   // patterns below (deepseek-v4 → thinkingFormat deepseek, no vision) must not win.
   if (provider === "commandcode" || provider === "cmc") {
     const providerCaps = PROVIDER_CAPABILITIES.commandcode;

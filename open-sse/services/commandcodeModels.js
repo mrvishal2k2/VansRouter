@@ -3,9 +3,10 @@
  *
  * CommandCode publishes the same catalog its own CLI polls — a public endpoint
  * (no auth, ETag = catalogVersion, refreshAfterSeconds: 900) that the CLI keeps
- * in ~/.commandcode/cache/model-catalog. The registry's static `models` array is
- * only an offline fallback: it lags every vendor release, so both the dashboard
- * provider page and GET /v1/models resolve the catalog live.
+ * in ~/.commandcode/cache/model-catalog. Verified live 2026-12-26 with the CLI
+ * 1.100.1 header set. The registry's static `models` array is only an offline
+ * fallback: it lags every vendor release, so both the dashboard provider page
+ * and GET /v1/models resolve the catalog live.
  */
 
 import commandcodeProvider from "../providers/registry/commandcode.js";

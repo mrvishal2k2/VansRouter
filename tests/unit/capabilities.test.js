@@ -105,7 +105,7 @@ describe("getCapabilitiesForModel", () => {
     expect(getCapabilitiesForModel("kiro", "gpt-5.6-sol-thinking-agentic")).toMatchObject(kiroGpt56Expected);
   });
 
-  it("gives every CommandCode model the /alpha/generate thinking format", () => {
+  it("gives every CommandCode model the /v1/generate thinking format", () => {
     for (const provider of ["commandcode", "cmc"]) {
       expect(getCapabilitiesForModel(provider, "deepseek/deepseek-v4.1-flash")).toMatchObject({
         vision: true,
