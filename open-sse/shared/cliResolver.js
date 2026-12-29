@@ -28,6 +28,24 @@ export function resolveDevinBin() {
   return resolveCliBin({ envName: "CLI_DEVIN_BIN", command: "devin", candidates });
 }
 
-export const __test__ = { resolveCliBin, resolveDevinBin };
+export function resolveBunBin() {
+  const explicit = (process.env.CLI_BUN_BIN || process.env.BUN_BIN || "").trim();
+  if (explicit) return explicit;
+  const home = os.homedir();
+  const candidates = process.platform === "win32"
+    ? [
+        path.join(home, ".bun", "bin", "bun.exe"),
+        path.join(process.env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "bun", "bun.exe"),
+      ]
+    : [
+        path.join(home, ".bun", "bin", "bun"),
+        "/opt/homebrew/bin/bun",
+        "/usr/local/bin/bun",
+        "/usr/bin/bun",
+      ];
+  return resolveCliBin({ envName: "CLI_BUN_BIN", command: "bun", candidates });
+}
+
+export const __test__ = { resolveCliBin, resolveDevinBin, resolveBunBin };
 
 export default resolveCliBin;

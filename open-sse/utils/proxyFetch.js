@@ -10,6 +10,7 @@ import {
 } from "../config/runtimeConfig.js";
 import { dbg } from "./debugLog.js";
 import { ensureClaudeCliVersion, applyClaudeCliVersion } from "./claudeCliVersion.js";
+import { opencodeBunFetch } from "./opencodeBunBridge.js";
 
 const CLAUDE_UA_PROBE = /claude-cli\/\d/;
 function hasClaudeCliHeader(headers) {
@@ -432,6 +433,39 @@ async function createBypassRequest(parsedUrl, realIP, options) {
   });
 }
 
+async function proxyOpencodeViaBunBridge(url, options, proxyOptions) {
+  const targetUrl = typeof url === "string" ? url : url.toString();
+  let requestUrl = targetUrl;
+  let requestOptions = options;
+  let proxyUrl = null;
+  const vercelRelayUrl = normalizeString(proxyOptions?.vercelRelayUrl);
+  if (vercelRelayUrl) {
+    const parsed = new URL(targetUrl);
+    const baseHeaders = options.headers instanceof Headers
+      ? Object.fromEntries(options.headers.entries())
+      : { ...(options.headers || {}) };
+    const relayHeaders = {
+      ...baseHeaders,
+      "x-relay-target": `${parsed.protocol}//${parsed.host}`,
+      "x-relay-path": `${parsed.pathname}${parsed.search}`,
+    };
+    const { directFetch: _directFetch, ...relayOptions } = options;
+    requestUrl = vercelRelayUrl;
+    requestOptions = { ...relayOptions, headers: relayHeaders };
+  } else {
+    const connectionProxyUrl = resolveConnectionProxyUrl(targetUrl, proxyOptions);
+    proxyUrl = connectionProxyUrl || normalizeProxyUrl(getEnvProxyUrl(targetUrl));
+  }
+  try {
+    return await opencodeBunFetch(requestUrl, requestOptions, proxyUrl);
+  } catch (error) {
+    if (proxyUrl || proxyOptions?.strictProxy === true) {
+      throw new Error(`[ProxyFetch] Proxy required but failed (strictProxy=true): ${error.message}`);
+    }
+    throw error;
+  }
+}
+
 export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
   // Keep the spoofed Claude Code version current (new models require a minimum CLI version).
   // Refresh in the background: the request uses the version already known, so an
@@ -450,6 +484,10 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
     return originalFetch(url, options);
   }
   const isOpencodeFreeRequest = options.provider === "opencode";
+  if (isOpencodeFreeRequest) {
+    const bridged = await proxyOpencodeViaBunBridge(url, options, proxyOptions);
+    if (bridged) return bridged;
+  }
 
   // Vercel relay: forward request via relay headers
   const vercelRelayUrl = normalizeString(proxyOptions?.vercelRelayUrl);

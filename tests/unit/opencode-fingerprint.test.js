@@ -140,7 +140,10 @@ describe("opencode free-tier fingerprint round trip", () => {
     const out = new OpenCodeExecutor().transformRequest("big-pickle", body, true, CREDS);
     const map = takeRenamedToolNames(body);
 
-    expect(out.tools.map((tool) => tool.function.name)).toEqual(["Task", "bash", "glob", "grep", "read", "Edit"]);
+    expect(out.tools.map((tool) => tool.function.name)).toEqual([
+      "Task", "bash", "glob", "grep", "read", "Edit",
+      "edit", "question", "shell", "skill", "subagent",
+    ]);
     expect([...map]).toEqual([["bash", "Bash"], ["glob", "Glob"], ["grep", "Grep"], ["read", "Read"]]);
     expect(OPENCODE_FINGERPRINT_TOOLS).toEqual(["bash", "glob", "grep", "read"]);
   });

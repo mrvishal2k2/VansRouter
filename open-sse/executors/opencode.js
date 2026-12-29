@@ -7,6 +7,7 @@ import { baseModelId, normalizeOpencodeReasoning } from "../utils/opencodeIdenti
 import crypto from "node:crypto";
 import { resolveSessionId } from "../utils/sessionManager.js";
 import { applyFingerprintToolNames } from "../utils/opencodeFingerprint.js";
+import { ensureOpencodeClientShape } from "../utils/opencodeClientShape.js";
 import { getModelTargetFormat, PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "../config/providerModels.js";
 import { classifyOpencodeEgressError, opencodeNetworkPoolScoped } from "./opencodeErrors.js";
 import { refreshOpencodeToken } from "../services/tokenRefresh.js";
@@ -270,6 +271,7 @@ export class OpenCodeExecutor extends BaseExecutor {
       normalizeOpencodeReasoning(model, body);
     }
     cloakFingerprintTools(body, lane);
+    if (this.provider === "opencode") ensureOpencodeClientShape(body, lane);
     return injectReasoningContent({ provider: this.provider, model, body });
   }
 

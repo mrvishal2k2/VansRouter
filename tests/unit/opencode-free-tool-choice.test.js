@@ -6,6 +6,7 @@ import { parseSSEToOpenAIResponse } from "../../open-sse/handlers/chatCore/sseTo
 
 const CREDS = { connectionId: "opencode-free-tool-choice-test" };
 const QUARTET = ["bash", "glob", "grep", "read"];
+const CLIENT_TOOLS = ["edit", "question", "shell", "skill", "subagent"];
 
 describe("opencode free-tier fingerprint tools", () => {
   const executor = new OpenCodeExecutor();
@@ -29,12 +30,12 @@ describe("opencode free-tier fingerprint tools", () => {
     const body = { messages: [{ role: "user", content: "hi" }], tools };
     const out = executor.transformRequest("big-pickle", body, true, CREDS);
     expect(tools).toHaveLength(1);
-    expect(out.tools).toHaveLength(1 + QUARTET.length);
+    expect(out.tools).toHaveLength(1 + QUARTET.length + CLIENT_TOOLS.length);
   });
 
   it("uses nested decoys and tool_choice none for chat requests without tools", () => {
     const out = executor.transformRequest("big-pickle", { messages: [{ role: "user", content: "hi" }] }, true, CREDS);
-    expect(out.tools.map((tool) => tool.function.name)).toEqual(QUARTET);
+    expect(out.tools.map((tool) => tool.function.name)).toEqual([...QUARTET, ...CLIENT_TOOLS]);
     expect(out.tool_choice).toBe("none");
   });
 
@@ -46,7 +47,7 @@ describe("opencode free-tier fingerprint tools", () => {
     };
     const out = executor.transformRequest("big-pickle", body, true, CREDS);
     expect(out.tool_choice).toBe("required");
-    expect(out.tools.map((tool) => tool.function.name)).toEqual(["get_weather", ...QUARTET]);
+    expect(out.tools.map((tool) => tool.function.name)).toEqual(["get_weather", ...QUARTET, ...CLIENT_TOOLS]);
   });
 
   it("uses Anthropic decoy shape for the Messages lane and leaves tool_choice alone", () => {
@@ -58,7 +59,7 @@ describe("opencode free-tier fingerprint tools", () => {
       ...CREDS,
       runtimeTransport: { format: "claude" },
     });
-    expect(out.tools.map((tool) => tool.name)).toEqual(["get_weather", ...QUARTET]);
+    expect(out.tools.map((tool) => tool.name)).toEqual(["get_weather", ...QUARTET, ...CLIENT_TOOLS]);
     expect(out.tools[1]).toMatchObject({ name: "bash", input_schema: { type: "object", properties: {} } });
     expect("tool_choice" in out).toBe(false);
   });
@@ -89,16 +90,19 @@ describe("opencode free-tier fingerprint tools", () => {
       }],
     };
     const toolResult = { role: "tool", tool_call_id: "call-1", content: "Sunny, 18C" };
-    const body = { messages: [{ role: "user", content: "Weather?" }, assistantMessage, toolResult] };
+    const originalMessages = [{ role: "user", content: "Weather?" }, assistantMessage, toolResult];
+    const body = { messages: [...originalMessages] };
     const out = executor.transformRequest("deepseek-v4.1-flash-free", body, true, CREDS);
 
-    expect(out.messages[0]).toEqual(body.messages[0]);
-    expect(out.messages[1]).toMatchObject({
+    expect(out.messages[0]).toMatchObject({ role: "system" });
+    expect(out.messages[0].content).toContain("<env>");
+    expect(out.messages[1]).toEqual(originalMessages[0]);
+    expect(out.messages[2]).toMatchObject({
       role: "assistant",
       content: null,
       tool_calls: assistantMessage.tool_calls,
     });
-    expect(out.messages[2]).toEqual(toolResult);
+    expect(out.messages[3]).toEqual(toolResult);
   });
 
   it("aggregates streamed tool-call deltas and restores the original caller name", () => {

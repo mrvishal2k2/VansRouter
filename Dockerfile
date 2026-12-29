@@ -59,6 +59,9 @@ RUN npm ci --ignore-scripts --no-audit --no-fund && \
   test -f node_modules/better-sqlite3/build/Release/better_sqlite3.node
 RUN node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.prepare('SELECT 1').get(); db.close(); console.log('native dependency stage: better-sqlite3')"
 
+# Bun runtime for the experimental OpenCode free-lane fetch bridge.
+FROM oven/bun:1.4.4-alpine AS bun-runtime
+
 # Tailscale static binaries for Alpine Linux (bundled so tunnel works in Docker).
 # The archive checksum is verified before extraction.
 FROM alpine:3.19@sha256:6baf43584bcb78f2e5847d1de515f23499913ac9f12bdf834811a3145eb11ca1 AS tailscale
@@ -124,6 +127,7 @@ RUN node -e "const Database = require('better-sqlite3'); const db = new Database
 # Bundle Tailscale binaries into /usr/local/bin so they survive the /app/data volume mount.
 COPY --from=tailscale /out/tailscale /usr/local/bin/tailscale
 COPY --from=tailscale /out/tailscaled /usr/local/bin/tailscaled
+COPY --from=bun-runtime /usr/local/bin/bun /usr/local/bin/bun
 
 RUN mkdir -p /app/data /app/data-home && \
   chown -R node:node /app/data /app/data-home /app/.next && \
