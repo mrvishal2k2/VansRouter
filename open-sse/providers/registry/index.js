@@ -180,6 +180,7 @@ import p170 from "./qwencloud.js";
 import p171 from "./desearch.js";
 import p172 from "./google-ai-plan.js";
 import p173 from "./chatgpt.js";
+import p174 from "./opencode-acp.js";
 import nousProvider from "./nous.js";
 
 export default [
@@ -358,5 +359,6 @@ export default [
   p171,
   p172,
   p173,
+  p174,
   nousProvider
 ];

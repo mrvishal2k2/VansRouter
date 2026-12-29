@@ -28,6 +28,23 @@ export function resolveDevinBin() {
   return resolveCliBin({ envName: "CLI_DEVIN_BIN", command: "devin", candidates });
 }
 
-export const __test__ = { resolveCliBin, resolveDevinBin };
+export function resolveOpencodeBin() {
+  const home = os.homedir();
+  const candidates = process.platform === "win32"
+    ? [
+        path.join(process.env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "opencode", "opencode.exe"),
+        path.join(process.env.APPDATA || path.join(home, "AppData", "Roaming"), "npm", "opencode.cmd"),
+      ]
+    : [
+        path.join(home, ".opencode", "bin", "opencode"),
+        path.join(home, ".local", "bin", "opencode"),
+        "/opt/homebrew/bin/opencode",
+        "/usr/local/bin/opencode",
+        "/usr/bin/opencode",
+      ];
+  return resolveCliBin({ envName: "CLI_OPENCODE_BIN", command: "opencode", candidates });
+}
+
+export const __test__ = { resolveCliBin, resolveDevinBin, resolveOpencodeBin };
 
 export default resolveCliBin;

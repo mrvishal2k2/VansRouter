@@ -1,0 +1,42 @@
+export default {
+  id: "opencode-acp",
+  priority: 41,
+  alias: "ocacp",
+  aliases: ["opencode-acp"],
+  uiAlias: "ocacp",
+  display: {
+    name: "OpenCode ACP",
+    icon: "terminal",
+    color: "#E87040",
+    textIcon: "OA",
+    website: "https://opencode.ai",
+    notice: {
+      signupUrl: "https://opencode.ai",
+      text: "Spawns the local `opencode acp` CLI (v2.6.7+). Free models need no API key; install opencode on the server or set CLI_OPENCODE_BIN.",
+    },
+  },
+  category: "free",
+  hasFree: true,
+  authType: "none",
+  noAuth: true,
+  authModes: ["none"],
+  transport: {
+    baseUrl: "opencode://acp/stdio",
+    format: "openai",
+    // ACP always streams chunk updates; let chatCore aggregate for JSON clients.
+    forceStream: true,
+  },
+  models: [
+    { id: "big-pickle", name: "Big Pickle" },
+    { id: "deepseek-v4.1-flash-free", name: "DeepSeek V4.1 Flash Free" },
+    { id: "flint-v1.1-free", name: "Flint 1.1 Free" },
+    { id: "hy4-flash-free", name: "Hy4.1 Flash Free" },
+    { id: "iceman-free", name: "Iceman Free" },
+    { id: "mimo-v2.6-flash-free", name: "MiMo V2.6 Flash Free" },
+    { id: "muse-ember-1.1-free", name: "Muse Ember 1.1 Free" },
+    { id: "nemotron-3.5-lightning-free", name: "Nemotron 3.5 Lightning Free" },
+    { id: "nemotron-3.5-super-vl-free", name: "Nemotron 3.5 Super VL Free" },
+  ],
+  passthroughModels: true,
+  serviceKinds: ["llm"],
+};

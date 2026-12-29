@@ -17,6 +17,7 @@ const ICON_ALIASES = {
   "minimax-code-global": "minimax",
   "chatgpt": "openai",
   "opencode-zen": "opencode",
+  "opencode-acp": "opencode",
 };
 
 // Runtime only — first 404 remembers id for the whole session
